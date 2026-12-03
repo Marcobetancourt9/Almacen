@@ -1,0 +1,22 @@
+{
+  "projectId": "almacen-1c4af",
+  "createdAt": "2026-12-03T11:41:04.723Z",
+  "collections": {
+    "users": {
+      "count": 1,
+      "sha256": "944d67fdcbfcd2dc53e61e8bd6f32079e9e68a8b4ecc8c24e3ea8f6d444c10da"
+    },
+    "products": {
+      "count": 1,
+      "sha256": "1e7c0ebfddc3bebac27293bc927a405757cdd18c6ae539df4adf5eaf498a514d"
+    },
+    "movements": {
+      "count": 1,
+      "sha256": "400143270d4e26dbc44cdb783134a4122662a2c74e55b09d884233ae99b164c6"
+    },
+    "config": {
+      "count": 1,
+      "sha256": "1a52b8bd8561a64e5f6d9648e98d71e73057ae80bb4c07f1250ff7de8877f3f3"
+    }
+  }
+}
