@@ -1,0 +1,15 @@
+[
+  {
+    "id": "8sv3S0JTt8fRNPI1RlGCSCux9vr2",
+    "data": {
+      "uid": "8sv3S0JTt8fRNPI1RlGCSCux9vr2",
+      "email": "marco.betancourt@correo.unimet.edu.ve",
+      "displayName": "Marco Betancourt",
+      "role": "admin",
+      "active": true,
+      "createdAt": {
+        "__ts": "2026-11-20T06:16:57.873Z"
+      }
+    }
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "JsJKS69afveuPOi9pi7Z",
+    "data": {
+      "productId": "LKLKD",
+      "productName": "Harina PAN",
+      "sku": "LKLKD",
+      "unit": "unidad",
+      "type": "entrada",
+      "quantity": 15,
+      "delta": 15,
+      "previousQty": 0,
+      "newQty": 15,
+      "reason": "Ingreso inicial",
+      "note": "",
+      "user": {
+        "uid": "8sv3S0JTt8fRNPI1RlGCSCux9vr2",
+        "name": "Marco Betancourt",
+        "email": "marco.betancourt@correo.unimet.edu.ve"
+      },
+      "createdAt": {
+        "__ts": "2026-11-20T06:18:08.981Z"
+      }
+    }
+  }
+]

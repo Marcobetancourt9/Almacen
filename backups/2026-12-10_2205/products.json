@@ -1,0 +1,33 @@
+[
+  {
+    "id": "LKLKD",
+    "data": {
+      "sku": "LKLKD",
+      "name": "Harina PAN",
+      "description": "",
+      "category": "kxlklxkl",
+      "unit": "unidad",
+      "location": "ldkldkd",
+      "minStock": 5,
+      "quantity": 15,
+      "archived": false,
+      "lastMovementId": "JsJKS69afveuPOi9pi7Z",
+      "createdBy": {
+        "uid": "8sv3S0JTt8fRNPI1RlGCSCux9vr2",
+        "name": "Marco Betancourt",
+        "email": "marco.betancourt@correo.unimet.edu.ve"
+      },
+      "updatedBy": {
+        "uid": "8sv3S0JTt8fRNPI1RlGCSCux9vr2",
+        "name": "Marco Betancourt",
+        "email": "marco.betancourt@correo.unimet.edu.ve"
+      },
+      "createdAt": {
+        "__ts": "2026-11-20T06:18:08.981Z"
+      },
+      "updatedAt": {
+        "__ts": "2026-11-20T06:18:08.981Z"
+      }
+    }
+  }
+]
