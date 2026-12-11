@@ -2,7 +2,7 @@ name: Backup Firestore
 
 on:
   schedule:
-    - cron: '0 6 * * *' # Todos los días a las 06:00 UTC (02:00 hora de Venezuela)
+    - cron: '0 6 1 * *' # El día 1 de cada mes a las 06:00 UTC (02:00 hora de Venezuela)
   workflow_dispatch: # Permite lanzarlo a mano desde la pestaña "Actions"
 
 permissions:
@@ -59,7 +59,7 @@ jobs:
           mkdir -p ../bk/backups
           cp -r backup-output/* ../bk/backups/
           cd ../bk
-          # Conserva solo los últimos 60 backups en la rama (el historial de git guarda el resto)
+          # Conserva solo los últimos 60 backups en la rama (5 años si es mensual; el historial de git guarda el resto)
           ls -1d backups/*/ | sort | head -n -60 | xargs -r rm -rf
           git add -A
           git commit -m "Backup Firestore $(date -u +'%Y-%m-%d %H:%M UTC')" || { echo "Sin cambios"; exit 0; }

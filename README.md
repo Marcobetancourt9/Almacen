@@ -108,7 +108,7 @@ GOOGLE_APPLICATION_CREDENTIALS=./service-account.json npm run report:preview   #
 
 ## Backups con GitHub Actions
 
-El workflow `.github/workflows/backup.yml` exporta todas las colecciones a JSON **cada día a las 06:00 UTC** (y cuando quieras desde *Actions → Backup Firestore → Run workflow*). Cada backup:
+El workflow `.github/workflows/backup.yml` exporta todas las colecciones a JSON **el día 1 de cada mes a las 06:00 UTC** (2:00 am de Venezuela) (y cuando quieras desde *Actions → Backup Firestore → Run workflow*). Cada backup:
 
 - se sube como **artefacto** (se guarda 90 días),
 - y se guarda en la rama **`backups`** del repositorio (últimos 60; desactívalo con la variable de repositorio `BACKUP_TO_BRANCH=false`).
@@ -166,5 +166,5 @@ src/
 src/firebase.config.ts   ← aquí van tus credenciales
 firestore.rules   reglas de seguridad del servidor
 scripts/          backup, restore, set-role y daily-report (firebase-admin)
-.github/workflows CI, backup diario y reporte diario por correo
+.github/workflows CI, backup mensual y reporte diario por correo
 ```
