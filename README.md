@@ -69,16 +69,15 @@ Se aplican los mismos filtros que tengas en pantalla. En el historial, el Excel 
 - **Caché offline**: se sigue viendo el inventario sin conexión y se resincroniza al volver.
 - **Validación doble**: Zod en el cliente + reglas en el servidor.
 
-## Reporte diario por correo (6:00 pm)
+## Reporte mensual por correo
 
-Todos los días a las **6:00 pm (hora de Venezuela)** el workflow [`.github/workflows/daily-report.yml`](.github/workflows/daily-report.yml) lee Firestore y envía a **todos los administradores activos** un correo con:
+El **día 1 de cada mes a las 8:00 am (hora de Venezuela)** el workflow [`.github/workflows/monthly-report.yml`](.github/workflows/monthly-report.yml) lee Firestore y envía a **todos los administradores activos** un correo con el resumen del **mes anterior**:
 
-- indicadores del día (movimientos, entradas, usos, productos nuevos),
+- indicadores del mes (movimientos, entradas, usos, productos nuevos),
 - actividad por usuario (quién hizo qué),
 - productos movidos con lo ingresado, lo usado y el stock actual,
-- el detalle de cada movimiento (hora, usuario, tipo, cantidad, stock antes → después, motivo y nota),
-- productos registrados ese día y alertas de stock,
-- un **Excel adjunto** con todo el detalle.
+- productos registrados ese mes y alertas de stock,
+- un **Excel adjunto** con el detalle de cada movimiento (fecha, usuario, tipo, cantidad, stock antes y después, motivo y nota).
 
 Los destinatarios se toman de la colección `users` (rol *Administrador* y cuenta activa): al ascender o desactivar a alguien en la pestaña **Usuarios**, cambia automáticamente quién recibe el correo. Se envía con copia oculta (cada admin no ve a los demás).
 
@@ -93,12 +92,12 @@ Los destinatarios se toman de la colección `users` (rol *Administrador* y cuent
 | Secreto | `SMTP_PASS` | **contraseña de aplicación** (no la contraseña normal) |
 | Secreto (opcional) | `MAIL_FROM` | remitente, si es distinto de `SMTP_USER` |
 | Variable (opcional) | `REPORT_EXTRA_TO` | correos extra separados por coma |
-| Variable (opcional) | `REPORT_SKIP_EMPTY` | `true` para no enviar nada los días sin movimientos |
+| Variable (opcional) | `REPORT_SKIP_EMPTY` | `true` para no enviar nada los meses sin actividad |
 | Variable (opcional) | `APP_URL` | enlace a la app (aparece un botón en el correo) |
 
 *Contraseña de aplicación de Gmail:* activa la verificación en 2 pasos en la cuenta y crea una en <https://myaccount.google.com/apppasswords>. Recomendado usar una cuenta de Gmail dedicada solo a enviar notificaciones.
 
-**Probar:** *Actions → Reporte diario por correo → Run workflow* (puedes indicar una fecha para reenviar un día pasado). Para ver el correo sin enviarlo, en local:
+**Probar:** *Actions → Reporte mensual por correo → Run workflow* (puedes indicar un mes, p. ej. `2026-11`, para reenviarlo). Para ver el correo sin enviarlo, en local:
 
 ```bash
 GOOGLE_APPLICATION_CREDENTIALS=./service-account.json npm run report:preview   # genera report-output/*.html y *.xlsx
@@ -148,8 +147,8 @@ GOOGLE_APPLICATION_CREDENTIALS=./service-account.json npm run set-role -- correo
 | `npm run build` | Compilación de producción (verifica tipos) |
 | `npm run lint` | Linter |
 | `npm run backup` | Backup local (requiere credenciales) |
-| `npm run report:preview` | Genera el reporte diario sin enviarlo |
-| `npm run report` | Envía el reporte diario ahora |
+| `npm run report:preview` | Genera el reporte mensual sin enviarlo |
+| `npm run report` | Envía el reporte del mes anterior ahora |
 | `npm run test:rules` | Prueba las reglas de seguridad en el emulador (26 casos, requiere Java) |
 | `npm run deploy:rules` | Publica reglas e índices de Firestore |
 | `npm run deploy` | Compila y publica todo en Firebase |
@@ -165,6 +164,6 @@ src/
   lib/            validación (Zod), Excel, formato, errores, Firebase
 src/firebase.config.ts   ← aquí van tus credenciales
 firestore.rules   reglas de seguridad del servidor
-scripts/          backup, restore, set-role y daily-report (firebase-admin)
-.github/workflows CI, backup mensual y reporte diario por correo
+scripts/          backup, restore, set-role y monthly-report (firebase-admin)
+.github/workflows CI, backup mensual y reporte mensual por correo
 ```

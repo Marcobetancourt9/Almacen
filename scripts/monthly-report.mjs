@@ -1,17 +1,17 @@
-// Reporte diario del almacén por correo para los administradores.
+// Reporte mensual del almacén por correo para los administradores.
 //
 // Uso:
-//   node scripts/daily-report.mjs              → envía el reporte de HOY
-//   node scripts/daily-report.mjs --dry-run    → no envía: guarda HTML y Excel en report-output/
-//   REPORT_DATE=2026-11-20 node scripts/daily-report.mjs   → reenvía un día concreto
+//   node scripts/monthly-report.mjs              → envía el reporte del MES ANTERIOR
+//   node scripts/monthly-report.mjs --dry-run    → no envía: guarda HTML y Excel en report-output/
+//   REPORT_MONTH=2026-11 node scripts/monthly-report.mjs   → reenvía un mes concreto
 //
 // Variables de entorno:
 //   FIREBASE_SERVICE_ACCOUNT        JSON de la cuenta de servicio (o GOOGLE_APPLICATION_CREDENTIALS)
 //   SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS   servidor de correo (p. ej. Gmail con contraseña de aplicación)
 //   MAIL_FROM          remitente (por defecto SMTP_USER)
-//   REPORT_TZ          zona horaria del "día" (por defecto America/Caracas)
+//   REPORT_TZ          zona horaria del almacén (por defecto America/Caracas)
 //   REPORT_EXTRA_TO    correos adicionales separados por coma (opcional)
-//   REPORT_SKIP_EMPTY  "true" para no enviar nada los días sin movimientos
+//   REPORT_SKIP_EMPTY  "true" para no enviar nada los meses sin actividad
 //   APP_URL            enlace a la app dentro del correo (opcional)
 
 process.env.TZ = process.env.REPORT_TZ || process.env.TZ || 'America/Caracas'
@@ -31,19 +31,23 @@ const LOGO_PATH = new URL('../public/pinchopan.png', import.meta.url)
 const LOGO_SRC = DRY_RUN ? '../public/pinchopan.png' : 'cid:logo-pinchopan'
 const TZ = process.env.TZ
 
-// ── Rango del día (medianoche a medianoche en la zona horaria configurada) ──
-const base = process.env.REPORT_DATE ? new Date(process.env.REPORT_DATE + 'T12:00:00') : new Date()
-const start = new Date(base.getFullYear(), base.getMonth(), base.getDate())
-const end = new Date(base.getFullYear(), base.getMonth(), base.getDate() + 1)
+// ── Rango del mes (en la zona horaria configurada). Por defecto, el mes anterior completo ──
+const monthArg = (process.env.REPORT_MONTH || '').trim()
+if (monthArg && !/^\d{4}-(0[1-9]|1[0-2])$/.test(monthArg)) {
+  console.error(`✖ REPORT_MONTH no es válido: "${monthArg}". Usa el formato AAAA-MM, p. ej. 2026-11.`)
+  process.exit(1)
+}
+const now = new Date()
+const [year, month] = monthArg ? monthArg.split('-').map(Number) : [now.getFullYear(), now.getMonth()]
+const start = new Date(year, month - 1, 1) // en enero, el mes 0 cae en diciembre del año anterior
+const end = new Date(start.getFullYear(), start.getMonth() + 1, 1)
 
-const rawDay = new Intl.DateTimeFormat('es', { dateStyle: 'full', timeZone: TZ }).format(start)
-const dayLabel = rawDay.charAt(0).toUpperCase() + rawDay.slice(1)
-const timeFmt = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit', timeZone: TZ })
+const rawMonth = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric', timeZone: TZ }).format(start)
+const monthLabel = rawMonth.charAt(0).toUpperCase() + rawMonth.slice(1)
 const num = new Intl.NumberFormat('es', { maximumFractionDigits: 3 })
-const fileDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+const fileDate = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}`
 
 const TYPE = { entrada: 'Entrada', salida: 'Uso / Salida', ajuste: 'Ajuste' }
-const TYPE_COLOR = { entrada: '#059669', salida: '#dc2626', ajuste: '#0284c7' }
 
 /** Escapa texto escrito por usuarios antes de meterlo en el HTML del correo. */
 const esc = (v) =>
@@ -114,11 +118,11 @@ for (const m of movements) {
 }
 const stockOf = new Map(products.map((p) => [p.id, p]))
 
-console.log(`Día ${fileDate} (${TZ}): ${movements.length} movimientos, ${newProducts.length} productos nuevos, ${alerts.length} alertas`)
+console.log(`Mes ${fileDate} (${TZ}): ${movements.length} movimientos, ${newProducts.length} productos nuevos, ${alerts.length} alertas`)
 console.log(`Destinatarios: ${recipients.length ? recipients.join(', ') : '(ninguno)'}`)
 
 if (movements.length === 0 && newProducts.length === 0 && process.env.REPORT_SKIP_EMPTY === 'true') {
-  console.log('Sin actividad hoy y REPORT_SKIP_EMPTY=true → no se envía correo.')
+  console.log('Sin actividad en el mes y REPORT_SKIP_EMPTY=true → no se envía correo.')
   process.exit(0)
 }
 
@@ -142,19 +146,6 @@ const kpi = (label, value, color) => `
       <div style="font-size:24px;font-weight:700;color:${color}">${value}</div>
     </div>
   </td>`
-
-const movementRows = movements
-  .map((m) =>
-    `<tr>${td(m.createdAt ? timeFmt.format(m.createdAt) : '—', 'white-space:nowrap;color:' + C.muted)}${td(esc(m.user.name))}${td(
-      `<span style="color:${TYPE_COLOR[m.type]};font-weight:600">${TYPE[m.type]}</span>`,
-    )}${td(`${esc(m.productName)}<br><span style="color:${C.muted};font-size:11px">${esc(m.sku)}</span>`)}${td(
-      `<b style="color:${m.delta > 0 ? '#059669' : '#dc2626'}">${m.delta > 0 ? '+' : ''}${num.format(m.delta)}</b> ${esc(m.unit)}`,
-      'white-space:nowrap;text-align:right',
-    )}${td(`${num.format(m.previousQty)} → <b>${num.format(m.newQty)}</b>`, 'white-space:nowrap;text-align:right')}${td(
-      esc(m.reason) + (m.note ? `<br><span style="color:${C.muted};font-size:11px">${esc(m.note)}</span>` : ''),
-    )}</tr>`,
-  )
-  .join('')
 
 const userRows = [...byUser.values()]
   .sort((a, b) => b.entrada + b.salida + b.ajuste - (a.entrada + a.salida + a.ajuste))
@@ -204,9 +195,9 @@ const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta n
         </div>
       </td>
       <td style="vertical-align:middle">
-        <div style="font-size:12px;opacity:.85">${COMPANY} · Reporte diario</div>
+        <div style="font-size:12px;opacity:.85">${COMPANY} · Reporte mensual</div>
         <div style="font-size:22px;font-weight:700;margin-top:2px">Actividad del almacén</div>
-        <div style="font-size:14px;opacity:.9;margin-top:2px">${esc(dayLabel)}</div>
+        <div style="font-size:14px;opacity:.9;margin-top:2px">${esc(monthLabel)}</div>
       </td>
     </tr></table>
   </td></tr>
@@ -215,14 +206,13 @@ const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta n
       ${kpi('Movimientos', movements.length, C.fg)}${kpi('Entradas', count.entrada, '#059669')}${kpi('Usos', count.salida, '#dc2626')}${kpi('Productos nuevos', newProducts.length, C.brand)}
     </tr></table>
   </td></tr>
-  ${section('👥 Actividad por usuario', byUser.size ? table(`<tr>${th('Usuario')}${th('Entradas', 'right')}${th('Usos', 'right')}${th('Ajustes', 'right')}</tr>`, userRows) : empty('Nadie registró movimientos hoy.'))}
-  ${section('📦 Productos movidos hoy', byProduct.size ? table(`<tr>${th('Producto')}${th('Ingresado', 'right')}${th('Usado', 'right')}${th('Stock actual', 'right')}</tr>`, productRows) : empty('Sin movimientos de productos.'))}
-  ${section('🧾 Detalle de todos los movimientos', movements.length ? table(`<tr>${th('Hora')}${th('Usuario')}${th('Tipo')}${th('Producto')}${th('Cantidad', 'right')}${th('Stock', 'right')}${th('Motivo')}</tr>`, movementRows) : empty('No hubo movimientos durante el día.'))}
-  ${section('🆕 Productos registrados hoy', newProducts.length ? table(`<tr>${th('Producto')}${th('Registrado por')}${th('Cantidad inicial', 'right')}${th('Stock actual', 'right')}</tr>`, newRows) : empty('No se registraron productos nuevos.'))}
+  ${section('👥 Actividad por usuario', byUser.size ? table(`<tr>${th('Usuario')}${th('Entradas', 'right')}${th('Usos', 'right')}${th('Ajustes', 'right')}</tr>`, userRows) : empty('Nadie registró movimientos este mes.'))}
+  ${section('📦 Productos movidos en el mes', byProduct.size ? table(`<tr>${th('Producto')}${th('Ingresado', 'right')}${th('Usado', 'right')}${th('Stock actual', 'right')}</tr>`, productRows) : empty('Sin movimientos de productos.'))}
+  ${section('🆕 Productos registrados en el mes', newProducts.length ? table(`<tr>${th('Producto')}${th('Registrado por')}${th('Cantidad inicial', 'right')}${th('Stock actual', 'right')}</tr>`, newRows) : empty('No se registraron productos nuevos.'))}
   ${section('⚠️ Alertas de stock (estado actual)', alerts.length ? table(`<tr>${th('Producto')}${th('Estado')}${th('Cantidad', 'right')}</tr>`, alertRows) : empty('Todos los productos están por encima del stock mínimo. ✅'))}
   <tr><td style="padding:24px 28px 28px">
     ${appUrl ? `<a href="${esc(appUrl)}" style="display:inline-block;background:${C.brand};color:#fff;text-decoration:none;font-weight:600;font-size:14px;padding:10px 18px;border-radius:10px">Abrir el almacén</a>` : ''}
-    <p style="margin:16px 0 0;font-size:12px;color:${C.muted}">Se adjunta un Excel con el detalle completo. Recibes este correo porque eres administrador del almacén.</p>
+    <p style="margin:16px 0 0;font-size:12px;color:${C.muted}">Se adjunta un Excel con el detalle de todos los movimientos del mes. Recibes este correo porque eres administrador del almacén.</p>
     <p style="margin:6px 0 0;font-size:11px;color:${C.muted}">© ${new Date().getFullYear()} ${COMPANY} · Proyecto ${esc(projectId)}</p>
   </td></tr>
 </table>
@@ -230,12 +220,10 @@ const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta n
 </body></html>`
 
 const text = [
-  `Actividad del almacén — ${dayLabel}`,
+  `Actividad del almacén — ${monthLabel}`,
   `Movimientos: ${movements.length} (entradas ${count.entrada}, usos ${count.salida}, ajustes ${count.ajuste}) · Productos nuevos: ${newProducts.length} · Alertas: ${alerts.length}`,
   '',
-  ...movements.map(
-    (m) => `${m.createdAt ? timeFmt.format(m.createdAt) : '—'}  ${m.user.name}  ${TYPE[m.type]}  ${m.productName}  ${m.delta > 0 ? '+' : ''}${num.format(m.delta)} ${m.unit}  (${m.reason})`,
-  ),
+  'El detalle de todos los movimientos está en el Excel adjunto.',
 ].join('\n')
 
 // ── Excel adjunto ───────────────────────────────────────────────────────────
@@ -277,7 +265,7 @@ async function buildExcel() {
 }
 
 const xlsx = await buildExcel()
-const subject = `📦 Almacén Pincho Pan · ${movements.length} movimientos el ${fileDate}${alerts.length ? ` · ⚠️ ${alerts.length} alertas` : ''}`
+const subject = `📦 Almacén Pincho Pan · ${movements.length} movimientos en ${monthLabel.toLowerCase()}${alerts.length ? ` · ⚠️ ${alerts.length} alertas` : ''}`
 
 if (DRY_RUN) {
   mkdirSync('report-output', { recursive: true })

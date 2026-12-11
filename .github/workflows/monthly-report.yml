@@ -1,18 +1,16 @@
-name: Reporte diario por correo
+name: Reporte mensual por correo
 
 on:
   schedule:
-    # 22:00 UTC = 6:00 pm en Venezuela (America/Caracas, UTC-4, sin horario de verano).
-    # Si cambias de zona horaria, ajusta esta hora y REPORT_TZ.
-    - cron: '0 22 * * *'
+    - cron: '0 12 1 * *' # El día 1 de cada mes a las 12:00 UTC (8:00 am de Venezuela): reporta el mes anterior
   workflow_dispatch: # Para enviarlo a mano desde la pestaña "Actions"
     inputs:
-      date:
-        description: 'Día a reportar (AAAA-MM-DD). Vacío = hoy'
+      month:
+        description: 'Mes a reportar (AAAA-MM). Vacío = mes anterior'
         required: false
 
 concurrency:
-  group: daily-report
+  group: monthly-report
   cancel-in-progress: false
 
 jobs:
@@ -42,9 +40,9 @@ jobs:
           REPORT_SKIP_EMPTY: ${{ vars.REPORT_SKIP_EMPTY }}
           APP_URL: ${{ vars.APP_URL }}
           REPORT_TZ: America/Caracas
-          REPORT_DATE: ${{ inputs.date }}
+          REPORT_MONTH: ${{ inputs.month }}
         run: |
           for s in FIREBASE_SERVICE_ACCOUNT SMTP_HOST SMTP_USER SMTP_PASS; do
             if [ -z "${!s}" ]; then echo "::error::Falta el secreto $s (Settings → Secrets and variables → Actions)."; exit 1; fi
           done
-          node scripts/daily-report.mjs
+          node scripts/monthly-report.mjs

@@ -16,8 +16,8 @@
     "deploy": "npm run build && firebase deploy --only hosting,firestore",
     "test:rules": "npm --prefix tests install --no-audit --no-fund && npm --prefix tests test",
     "dev:emulator": "firebase emulators:exec --only auth,firestore --project demo-almacen --ui \"vite --mode emulator\"",
-    "report": "node scripts/daily-report.mjs",
-    "report:preview": "node scripts/daily-report.mjs --dry-run"
+    "report": "node scripts/monthly-report.mjs",
+    "report:preview": "node scripts/monthly-report.mjs --dry-run"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
